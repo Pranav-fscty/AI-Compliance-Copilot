@@ -70,7 +70,8 @@ def get_llm() -> ollama.Client:
 def generate(prompt: str) -> str:
     """One-shot LLM call. num_ctx is explicit: Ollama's default (4096) silently truncated long prompts."""
     resp = get_llm().chat(model=CFG["llm_model"], messages=[{"role": "user", "content": prompt}], think=CFG["llm_think"],
-                          options={"temperature": CFG["temperature"], "num_ctx": CFG["num_ctx"]})
+                          options={"temperature": CFG["temperature"], "num_ctx": CFG["num_ctx"],
+                                   "num_predict": CFG["max_tokens"]})
     return resp["message"]["content"]
 
 

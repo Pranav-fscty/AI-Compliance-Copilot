@@ -4,6 +4,14 @@ Every number below comes from `python -m eval.run` on the frozen set `eval/gold_
 (74 items, sha256 `5dc17436fce5f83c…`) with the same judge (qwen3.5:4b, temp 0, seed 0), logged to MLflow
 experiment `xray-target-eval`. All 74 gold items are still `claude-draft`; none have been human-verified yet.
 
+## Answer length capped (max_tokens 1024)
+
+Found by RAG X-Ray's scans: under the `minilm` preset, "What is GST?" made llama3.1 loop for 10,800+ tokens at
+~6.6 tok/s. Ollama serves one request at a time, so every other request queued behind it for hours and `/health`
+still said ok. `generate()` now passes `num_predict = max_tokens` (1024, ~4,000 characters). The longest answers seen
+before were ~5,900 characters, so a few very long answers are now cut short; that is the trade for a bounded worst case
+(~150 s at the slowest decode speed seen). Answer evals above were run without the cap.
+
 ## Reranker is now the default
 
 On the answer evals below, the `reranker` pipeline was the best measured (+6 correct of 64, 2 fewer false refusals,
