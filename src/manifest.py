@@ -75,7 +75,7 @@ def build() -> dict:
                           "query_rewriting": False, "reranker": CFG["reranker"],
                           "rerank_fetch_k": CFG["rerank_fetch_k"] if CFG["reranker"] != "none" else None},
             "generation": {"llm": CFG["llm_model"], "llm_digest": _try(lambda: _ollama_digest(CFG["llm_model"])),
-                           "temperature": CFG["temperature"], "num_ctx": CFG["num_ctx"], "think": CFG["llm_think"],
+                           "temperature": CFG["temperature"], "num_ctx": CFG["num_ctx"], "max_tokens": CFG["max_tokens"], "think": CFG["llm_think"],
                            "prompt_template": CFG["prompt_template"],
                            "prompt_sha256": hashlib.sha256(CFG["prompt_template"].encode()).hexdigest(),
                            "context_order": "retrieval rank, chunks joined by blank lines, no headings",

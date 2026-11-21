@@ -39,6 +39,7 @@ llm_model: llama3.1
 temperature: 0
 llm_think: false          # passed as Ollama think=; must stay off for qwen3* or answers start with a reasoning trace
 num_ctx: 8192
+max_tokens: 1024          # Ollama num_predict; without a cap one question looped for 10k+ tokens and blocked the server for hours
 debug_endpoints: false    # true adds POST /debug/retrieve and /docs; keep false for black-box testing
 ollama_base_url: http://localhost:11434   # NOT OLLAMA_HOST: that var is Ollama's server bind address
 prompt_template: |-  # identical to the original STRICT_PROMPT
