@@ -173,20 +173,9 @@ The system is evaluated using a 20-question hand-curated question set covering a
 | Retrieval k | 8 |
 | LLM | llama3.1 |
 
-### Experiment Results (MLflow)
+### Experiments (MLflow)
 
-A grid search over 2 embedding models × 3 chunk sizes was run and tracked in MLflow:
-
-| Embedding Model | Chunk Size | Retrieval Accuracy |
-|---|---|---|
-| `all-MiniLM-L6-v2` | 300 | ~0.75 |
-| `all-MiniLM-L6-v2` | 500 | ~0.80 |
-| `all-MiniLM-L6-v2` | **800** | **~0.83** |
-| `BAAI/bge-small-en-v1.5` | 300 | ~0.70 |
-| `BAAI/bge-small-en-v1.5` | 500 | ~0.75 |
-| `BAAI/bge-small-en-v1.5` | 800 | ~0.78 |
-
-> **Reading these numbers:** heading-based chunking (the baseline, 85%) scored highest, and `all-MiniLM-L6-v2` scored above `bge-small-en-v1.5` at each chunk size. With only 20 questions, treat the gaps as indicative rather than conclusive.
+`src/experiments.py` runs a grid search over 2 embedding models × 3 chunk sizes and logs each run to MLflow.
 
 To reproduce experiments:
 ```bash
