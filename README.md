@@ -1,6 +1,6 @@
 # 🏛️ AI Compliance Copilot
 
-> A **production-ready RAG system** for querying Indian regulatory law — Income Tax Act 2025, GST (CGST Act), and RBI Directions — served as a Dockerised FastAPI microservice with MLflow-tracked evaluations.
+> A **RAG system** for querying Indian regulatory law — Income Tax Act 2025, GST (CGST Act), and RBI Directions — served as a Dockerised FastAPI microservice with MLflow-tracked evaluations.
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)](https://fastapi.tiangolo.com)
@@ -18,6 +18,7 @@
 - [Architecture](#-architecture)
 - [Features](#-features)
 - [Eval Results](#-eval-results)
+- [Known Limitations](#-known-limitations)
 - [Setup Instructions](#-setup-instructions)
 - [API Reference](#-api-reference)
 - [Project Structure](#-project-structure)
@@ -27,17 +28,17 @@
 
 ## 🔍 Overview
 
-**AI Compliance Copilot** is a Retrieval-Augmented Generation (RAG) assistant that lets you query complex Indian regulatory documents in plain English. Rather than reading hundreds of pages of law, ask a question and get a grounded answer with precise section citations — or compare two regulatory frameworks side by side.
+**AI Compliance Copilot** is a Retrieval-Augmented Generation (RAG) assistant that lets you query complex Indian regulatory documents in plain English. Rather than reading hundreds of pages of law, ask a question and get an answer drawn from the indexed text, with the sections it retrieved — or compare two regulatory frameworks side by side.
 
 **Key Design Principles:**
-- **Grounded answers only** — the LLM is strictly instructed to answer from retrieved context, never hallucinate
-- **Section-level citations** — every answer includes the source document and section heading
+- **Grounded by prompt** — the LLM is told to answer only from retrieved context and to say when the answer isn't there. It doesn't always comply (see [Known Limitations](#-known-limitations))
+- **Section-level citations** — `/ask` and `/simplify` return the source document and section heading of each retrieved chunk
 - **Three specialised chains** — Q&A, cross-domain comparison, and plain-English simplification
 - **Fully offline-capable** — runs on a local Ollama/llama3.1 instance, no external API calls for inference
 
 ---
 
-## 🏗️ Architecture
+## 🧩 Architecture
 
 ![AI Compliance Copilot Architecture](./docs/architecture.png)
 
@@ -80,54 +81,23 @@
 
 ### 1. 📖 `/ask` — Grounded Q&A with Citations
 
-Ask any compliance question. The system retrieves the top-8 most relevant chunks from the vector store, filtered to a law domain if specified, and generates a grounded answer with full source citations.
+Ask any compliance question. The system retrieves the top-8 most relevant chunks from the vector store, filtered to a law domain if specified, and generates an answer from them, returned with the retrieved sections.
 
 **Request:**
 ```json
 POST /ask
 {
-  "question": "What is the tax rate for capital gains on equity mutual funds?",
+  "question": "What is the definition of agricultural income?",
   "law_type": "income_tax"
 }
 ```
 
-**Actual Response:**
+**Response format:**
 ```json
 {
-  "answer": "The Income-tax Act, 2025 does not explicitly mention a specific tax rate for capital gains on equity mutual funds. However, it provides general provisions related to taxation of income and capital gains under various sections. To determine the applicable tax rate, one would need to refer to other relevant sections or notifications that may have been issued by the Central Government.\n\nIn general, the tax rates for capital gains in India are as follows:\n\n* Short-term capital gains (STCG) - 15% + surcharge and cess\n* Long-term capital gains (LTCG) - 10% + surcharge and cess\n\nHowever, these rates may be applicable only if the equity mutual funds are held for a period of more than one year. If the holding period is less than one year, the gains would be considered as short-term capital gains.\n\nIt's also worth noting that the tax rates mentioned above are subject to change based on the individual's income tax slab and other factors. Therefore, it's always best to consult with a tax professional or refer to the latest tax laws and notifications for accurate information.",
+  "answer": "...",
   "citations": [
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 8"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "# INCOME-TAX ACT, 2025"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 7"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 4"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 2"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 12"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 1"
-    },
-    {
-      "source": "income_tax_act.md",
-      "section": "Section 3"
-    }
+    { "source": "income_tax_act.md", "section": "Section 2" }
   ]
 }
 ```
@@ -136,7 +106,7 @@ POST /ask
 
 ### 2. ⚖️ `/compare` — Cross-Domain Law Comparison
 
-Compare how two regulatory frameworks handle the same topic. The system independently retrieves context from each domain and produces a structured side-by-side analysis — using only document evidence, never outside knowledge.
+Compare how two regulatory frameworks handle the same topic. The system independently retrieves context from each domain and is prompted to produce a side-by-side analysis from those excerpts only. This endpoint returns no citations.
 
 **Request:**
 ```json
@@ -148,10 +118,10 @@ POST /compare
 }
 ```
 
-**Actual Response:**
+**Response format:**
 ```json
 {
-  "comparison": "**Comparison: Threshold Limit for Registration**\n\n**Similarities:**\n\n* Both Income Tax and GST have provisions for determining residential status or registration eligibility based on physical presence in India (Income Tax: Section 6, GST: Not explicitly mentioned but implied through registration requirements).\n* In both domains, the threshold limit for registration is tied to the individual's or entity's income level (Income Tax: Section 6(7), GST: Not explicitly mentioned but implied through advance deposit of tax).\n\n**Differences:**\n\n* **Threshold Limit:** Income Tax has a more complex and nuanced approach to determining residential status, with multiple sub-sections and conditions (Section 6). In contrast, GST does not have an explicit threshold limit for registration, instead relying on the applicant's self-assessment and advance deposit of tax.\n* **Registration Process:** Income Tax requires individuals to meet specific residency requirements or income thresholds to be considered a resident (Section 6). GST, on the other hand, issues a Unique Identity Number (UIN) to applicants who are deemed eligible for registration, regardless of their physical presence in India (Chapter VI Registration).\n* **Advance Deposit of Tax:** GST requires casual taxable persons and non-resident taxable persons to make an advance deposit of tax equivalent to their estimated tax liability (Section 27). Income Tax does not have a similar provision.\n* **Registration Period:** GST has a specific registration period for casual taxable persons and non-resident taxable persons, which is valid for the period specified in the application or 90 days from the effective date of registration, whichever is earlier (Section 27). Income Tax does not have an explicit registration period."
+  "comparison": "..."
 }
 ```
 
@@ -159,7 +129,7 @@ POST /compare
 
 ### 3. 💬 `/simplify` — Plain-English Explanation
 
-Gets a grounded technical answer first, then rewrites it in simple language suitable for a non-lawyer — preserving the original citations unchanged.
+Gets a technical answer from `/ask` first, then rewrites it in simple language suitable for a non-lawyer — preserving the original citations unchanged.
 
 **Request:**
 ```json
@@ -170,43 +140,12 @@ POST /simplify
 }
 ```
 
-**Actual Response:**
+**Response format:**
 ```json
 {
-  "answer": "Here's a rewritten version of the answer in plain English:\n\nWhen we talk about \"aggregate turnover\", it means the total value of all goods and services sold by a person from April 1st to the day they need to register under this law. But, if someone is giving loans or advances with interest or discount, that part won't be counted.\n\n(Note: I've kept the original answer's wording as much as possible while still making it simple and easy to understand.)",
+  "answer": "...",
   "citations": [
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "CHAPTER VI REGISTRATION 48 financial year; or (ii) if some or all recipients of the credit do not have any turnover in their States or"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "CHAPTER III LEVY AND COLLECTION OF TAX 29 [Explanation 1.––For the purposes of computing aggregate turnover of a person for determining his"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "REMOVAL OF DIFFICULTY ORDERS 215"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "138. Compounding of offences.—"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "CHAPTER I PRELIMINARY 18 leviable to tax under this Act; (109) ―taxable territory‖means the territory to which the provisions of this Act apply;"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "CHAPTER VI REGISTRATION 49 aggregate turnover in a financial year exceeds ten lakhrupees: [Provided further that the Government may, at"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "4. Transfer of business assets"
-    },
-    {
-      "source": "CGST-Act-Updated-31082021.md",
-      "section": "1."
-    }
+    { "source": "CGST-Act-Updated-31082021.md", "section": "..." }
   ]
 }
 ```
@@ -247,13 +186,23 @@ A grid search over 2 embedding models × 3 chunk sizes was run and tracked in ML
 | `BAAI/bge-small-en-v1.5` | 500 | ~0.75 |
 | `BAAI/bge-small-en-v1.5` | 800 | ~0.78 |
 
-> **Finding:** Heading-based chunking (baseline) outperforms fixed-size chunking at equivalent chunk sizes, because legal documents are naturally structured by sections. The `all-MiniLM-L6-v2` model consistently outperforms `bge-small-en-v1.5` on this domain.
+> **Reading these numbers:** heading-based chunking (the baseline, 85%) scored highest, and `all-MiniLM-L6-v2` scored above `bge-small-en-v1.5` at each chunk size. With only 20 questions, treat the gaps as indicative rather than conclusive.
 
 To reproduce experiments:
 ```bash
 python -m src.experiments
 mlflow ui   # View results at http://localhost:5000
 ```
+
+---
+
+## 🚧 Known Limitations
+
+- **It can answer beyond the retrieved text.** Asked for the capital gains rate on equity mutual funds, it said the indexed Act gives no specific rate, then quoted rates anyway. The prompt forbids this, but nothing in the code enforces it.
+- **Citations show what was retrieved, not what supports the answer.** All retrieved sections are listed, including irrelevant ones.
+- **One in five eval answers scored below the acceptable threshold**, on a small set of 20 questions. The judge is the same model family as the generator (llama3.1), so its scores may be generous.
+- **The law may be out of date.** The indexed CGST Act text is the version updated to 31 August 2021.
+- **Not legal or tax advice.** Check answers against the current law.
 
 ---
 
@@ -270,8 +219,8 @@ mlflow ui   # View results at http://localhost:5000
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/<your-username>/ai-compliance-copilot.git
-cd ai-compliance-copilot
+git clone https://github.com/Pranav-fscty/AI-Compliance-Copilot.git
+cd AI-Compliance-Copilot
 ```
 
 ### 2. Install Ollama & Pull the Model
@@ -297,11 +246,7 @@ pip install -r requirements.txt
 
 ### 4. Configure Environment Variables
 
-```bash
-cp .env.example .env   # or create .env manually
-```
-
-Edit `.env`:
+Create a `.env` file in the project root:
 ```env
 OPENAI_API_KEY=your_openai_key_here   # Required by config.py (can be a placeholder if not using OpenAI)
 CHROMA_PERSIST_DIR=./chroma_db
@@ -466,4 +411,4 @@ mlflow ui
 
 ## 📝 License
 
-MIT License — see [LICENSE](./LICENSE) for details.
+MIT License.
