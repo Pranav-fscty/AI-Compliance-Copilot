@@ -216,7 +216,7 @@ Retrieve latency includes the query embedding; HF models run on CPU (torch CPU b
 
 ### Before / after
 
-`baseline_as_shipped` = the repo exactly as it was at `e257b36`. `phase2_fixed` = this branch.
+`baseline_as_shipped` = the repo exactly as it was at `102355c`. `phase2_fixed` = this branch.
 Retrieval headline is **no metadata filter**; "oracle" passes the gold `law_type` as a filter.
 
 | Metric | baseline_as_shipped | phase2_fixed | Δ |
